@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import PageHeader from './components/PageHeader';
 import SearchBar from './components/SearchBar';
 import ShopTable from './components/ShopTable';
 import ConfirmDialog from './components/ConfirmDialog';
+import SuccessDialog from './components/SuccessDialog';
+import { GetShopItems, UpdateShopItem, ToggleShopItemView } from '@/lib/shop';
 
 export interface ShopItem {
   id: string;
@@ -14,46 +16,18 @@ export interface ShopItem {
   status: '上架' | '下架';
 }
 
-export default function ShopPage() {
-  const [items, setItems] = useState<ShopItem[]>([
-    {
-      id: 'SHOP001',
-      name: '生命藥水',
-      currencyType: '金幣',
-      price: 100,
-      status: '上架'
-    },
-    {
-      id: 'SHOP002',
-      name: '魔法藥水',
-      currencyType: '金幣',
-      price: 150,
-      status: '上架'
-    },
-    {
-      id: 'SHOP003',
-      name: '傳奇寶箱',
-      currencyType: '鑽石',
-      price: 500,
-      status: '上架'
-    },
-    {
-      id: 'SHOP004',
-      name: '經驗加倍卡',
-      currencyType: '鑽石',
-      price: 200,
-      status: '下架'
-    },
-    {
-      id: 'SHOP005',
-      name: '復活卷軸',
-      currencyType: '鑽石',
-      price: 300,
-      status: '上架'
-    },
-  ]);
+interface ApiShopItem {
+  propsId: string;
+  propsName: string;
+  view: boolean;
+  currency: 'GOLD' | 'DIAMOND';
+  price: number;
+}
 
+export default function ShopPage() {
+  const [items, setItems] = useState<ShopItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -67,6 +41,45 @@ export default function ShopPage() {
     onConfirm: () => {}
   });
 
+  const [successDialog, setSuccessDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+  }>({
+    isOpen: false,
+    title: '',
+    message: ''
+  });
+
+  // Load shop items on component mount
+  useEffect(() => {
+    loadShopItems();
+  }, []);
+
+  const loadShopItems = async () => {
+    try {
+      setIsLoading(true);
+      const response = await GetShopItems();
+
+      if (response.statusCode === 1 && response.data) {
+        // Transform API data to our ShopItem format
+        const transformedItems: ShopItem[] = response.data.data.map((item: ApiShopItem) => ({
+          id: item.propsId,
+          name: item.propsName,
+          currencyType: item.currency === 'GOLD' ? '金幣' : '鑽石',
+          price: item.price,
+          status: item.view ? '上架' : '下架'
+        }));
+        setItems(transformedItems);
+      }
+    } catch (error) {
+      console.error('Failed to load shop items:', error);
+      alert('載入商品失敗，請稍後再試');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const filteredItems = items.filter(item =>
     item.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -79,14 +92,33 @@ export default function ShopPage() {
       title: '確認儲存',
       message: `確定要儲存對商品「${item?.name}」的修改嗎？`,
       type: 'success',
-      onConfirm: () => {
-        setItems(items.map(item =>
-          item.id === id
-            ? { ...item, name, currencyType, price }
-            : item
-        ));
-        console.log('更新商品:', { id, name, currencyType, price });
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
+      onConfirm: async () => {
+        try {
+          // Convert currencyType to API format
+          const currency = currencyType === '金幣' ? 'GOLD' : 'DIAMOND';
+
+          const response = await UpdateShopItem(id, name, currency, price);
+
+          if (response.statusCode === 1) {
+            // Update local state
+            setItems(items.map(item =>
+              item.id === id
+                ? { ...item, name, currencyType, price }
+                : item
+            ));
+            console.log('更新商品成功:', response.data);
+            setSuccessDialog({
+              isOpen: true,
+              title: '更新成功',
+              message: '商品資訊已成功更新！'
+            });
+          }
+        } catch (error) {
+          console.error('更新商品失敗:', error);
+          alert('更新商品失敗，請稍後再試');
+        } finally {
+          setConfirmDialog({ ...confirmDialog, isOpen: false });
+        }
       }
     });
   };
@@ -94,22 +126,48 @@ export default function ShopPage() {
   const handleToggleStatus = (id: string) => {
     const item = items.find(i => i.id === id);
     const newStatus = item?.status === '上架' ? '下架' : '上架';
+    const newView = newStatus === '上架';
+
     setConfirmDialog({
       isOpen: true,
       title: `確認${newStatus}`,
       message: `確定要將商品「${item?.name}」${newStatus}嗎？`,
       type: newStatus === '下架' ? 'warning' : 'success',
-      onConfirm: () => {
-        setItems(items.map(item =>
-          item.id === id
-            ? { ...item, status: item.status === '上架' ? '下架' : '上架' }
-            : item
-        ));
-        console.log('切換商品狀態:', id);
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
+      onConfirm: async () => {
+        try {
+          const response = await ToggleShopItemView(id, newView);
+
+          if (response.statusCode === 1) {
+            // Update local state
+            setItems(items.map(item =>
+              item.id === id
+                ? { ...item, status: newStatus }
+                : item
+            ));
+            console.log('切換商品狀態成功:', response.data);
+            setSuccessDialog({
+              isOpen: true,
+              title: `${newStatus}成功`,
+              message: `商品「${item?.name}」已成功${newStatus}！`
+            });
+          }
+        } catch (error) {
+          console.error('切換商品狀態失敗:', error);
+          alert('切換商品狀態失敗，請稍後再試');
+        } finally {
+          setConfirmDialog({ ...confirmDialog, isOpen: false });
+        }
       }
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen p-8 flex items-center justify-center">
+        <div className="text-xl">載入中...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen p-8">
@@ -127,6 +185,12 @@ export default function ShopPage() {
         onConfirm={confirmDialog.onConfirm}
         onCancel={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}
         type={confirmDialog.type}
+      />
+      <SuccessDialog
+        isOpen={successDialog.isOpen}
+        title={successDialog.title}
+        message={successDialog.message}
+        onClose={() => setSuccessDialog({ ...successDialog, isOpen: false })}
       />
     </div>
   );

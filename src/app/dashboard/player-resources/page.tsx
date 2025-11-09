@@ -8,6 +8,7 @@ import ResourcesCard from './components/ResourcesCard';
 import ItemsTable from './components/ItemsTable';
 import AddItemDialog from './components/AddItemDialog';
 import ConfirmDialog from './components/ConfirmDialog';
+import { GetPlayerInfo, GetPlayerCurrency, GetPlayerResources, UpdatePlayerCurrency, UpdatePlayerResource, AddPlayerResource, DeletePlayerResource } from '@/lib/resources';
 
 interface PlayerItem {
   itemId: string;
@@ -27,80 +28,82 @@ interface PlayerData {
   items: PlayerItem[];
 }
 
-// Mock data - 實際使用時應從 API 獲取
-const mockPlayerData: { [key: string]: PlayerData } = {
-  'P001': {
-    playerId: 'P001',
-    playerName: '張三',
-    email: 'zhangsan@example.com',
-    status: 'normal',
-    level: 45,
-    diamonds: 1250,
-    gold: 98500,
-    banRecords: 0,
-    items: [
-      { itemId: 'ITEM001', itemName: '鐵劍', quantity: 3 },
-      { itemId: 'ITEM002', itemName: '生命藥水', quantity: 15 },
-      { itemId: 'ITEM005', itemName: '魔法卷軸', quantity: 5 },
-    ]
-  },
-  'P002': {
-    playerId: 'P002',
-    playerName: '李四',
-    email: 'lisi@example.com',
-    status: 'banned',
-    level: 32,
-    diamonds: 450,
-    gold: 52000,
-    banRecords: 2,
-    items: [
-      { itemId: 'ITEM003', itemName: '魔法杖', quantity: 1 },
-      { itemId: 'ITEM002', itemName: '生命藥水', quantity: 8 },
-    ]
-  },
-  'P003': {
-    playerId: 'P003',
-    playerName: '王五',
-    email: 'wangwu@example.com',
-    status: 'normal',
-    level: 58,
-    diamonds: 3200,
-    gold: 156000,
-    banRecords: 1,
-    items: [
-      { itemId: 'ITEM001', itemName: '鐵劍', quantity: 2 },
-      { itemId: 'ITEM004', itemName: '皮革盔甲', quantity: 1 },
-      { itemId: 'ITEM002', itemName: '生命藥水', quantity: 25 },
-      { itemId: 'ITEM006', itemName: '傳送石', quantity: 10 },
-    ]
-  }
-};
+interface PropItem {
+  propsId: string;
+  propsName: string;
+  num: number;
+}
 
 export default function PlayerResourcesPage() {
   const [searchId, setSearchId] = useState('');
   const [playerData, setPlayerData] = useState<PlayerData | null>(null);
   const [addItemDialogOpen, setAddItemDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
     message: string;
     onConfirm: () => void;
     type?: 'warning' | 'danger' | 'success' | 'info';
+    showCancelButton?: boolean;
+    autoCloseDelay?: number;
   }>({
     isOpen: false,
     title: '',
     message: '',
-    onConfirm: () => {}
+    onConfirm: () => {},
+    showCancelButton: true,
+    autoCloseDelay: 0
   });
 
-  const handleSearch = () => {
+  const handleSearch = async () => {
     if (!searchId.trim()) return;
 
-    // 模擬 API 調用
-    const foundPlayer = mockPlayerData[searchId.toUpperCase()];
-    if (foundPlayer) {
-      setPlayerData({ ...foundPlayer });
-    } else {
+    setIsLoading(true);
+    try {
+      // Fetch all three API endpoints in parallel
+      const [infoRes, currencyRes, resourcesRes] = await Promise.all([
+        GetPlayerInfo(searchId),
+        GetPlayerCurrency(searchId),
+        GetPlayerResources(searchId)
+      ]);
+
+      // Check if all requests were successful
+      if (infoRes.statusCode === 1 && currencyRes.statusCode === 1 && resourcesRes.statusCode === 1) {
+        const info = infoRes.data;
+        const currency = currencyRes.data;
+        const resources = resourcesRes.data;
+
+        // Map API response to PlayerData interface
+        const mappedPlayerData: PlayerData = {
+          playerId: info.id,
+          playerName: info.username,
+          email: info.email,
+          status: info.status === 'ACTIVE' ? 'normal' : 'banned',
+          level: info.exp,
+          diamonds: currency.diamond,
+          gold: currency.gold,
+          banRecords: info.banlog_count,
+          items: resources.props.map((prop: PropItem) => ({
+            itemId: prop.propsId,
+            itemName: prop.propsName,
+            quantity: prop.num
+          }))
+        };
+
+        setPlayerData(mappedPlayerData);
+      } else {
+        setConfirmDialog({
+          isOpen: true,
+          title: '獲取資料失敗',
+          message: '無法獲取玩家資料，請稍後再試。',
+          onConfirm: () => {},
+          type: 'warning'
+        });
+        setPlayerData(null);
+      }
+    } catch (error) {
+      console.error('Search player failed:', error);
       setConfirmDialog({
         isOpen: true,
         title: '找不到玩家',
@@ -109,10 +112,12 @@ export default function PlayerResourcesPage() {
         type: 'info'
       });
       setPlayerData(null);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleUpdateDiamonds = (newValue: number) => {
+  const handleUpdateDiamonds = async (newValue: number) => {
     if (!playerData) return;
 
     setConfirmDialog({
@@ -120,14 +125,49 @@ export default function PlayerResourcesPage() {
       title: '確認更新鑽石',
       message: `確定要將玩家 ${playerData.playerId} 的鑽石從 ${playerData.diamonds} 更新為 ${newValue} 嗎？`,
       type: 'success',
-      onConfirm: () => {
-        setPlayerData({ ...playerData, diamonds: newValue });
-        console.log(`更新玩家 ${playerData.playerId} 的鑽石為 ${newValue}`);
+      showCancelButton: true,
+      onConfirm: async () => {
+        try {
+          const result = await UpdatePlayerCurrency(playerData.playerId, newValue, undefined);
+          if (result.statusCode === 1) {
+            setPlayerData({ ...playerData, diamonds: result.data.diamond });
+            setConfirmDialog({
+              isOpen: true,
+              title: '更新成功',
+              message: `玩家鑽石已成功更新為 ${result.data.diamond}`,
+              onConfirm: () => {},
+              type: 'success',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          } else {
+            setConfirmDialog({
+              isOpen: true,
+              title: '更新失敗',
+              message: '更新鑽石失敗，請稍後再試。',
+              onConfirm: () => {},
+              type: 'warning',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          }
+        } catch (error) {
+          console.error('Update diamonds failed:', error);
+          setConfirmDialog({
+            isOpen: true,
+            title: '更新失敗',
+            message: '更新鑽石時發生錯誤，請稍後再試。',
+            onConfirm: () => {},
+            type: 'warning',
+            showCancelButton: false,
+            autoCloseDelay: 5000
+          });
+        }
       }
     });
   };
 
-  const handleUpdateGold = (newValue: number) => {
+  const handleUpdateGold = async (newValue: number) => {
     if (!playerData) return;
 
     setConfirmDialog({
@@ -135,14 +175,49 @@ export default function PlayerResourcesPage() {
       title: '確認更新金幣',
       message: `確定要將玩家 ${playerData.playerId} 的金幣從 ${playerData.gold} 更新為 ${newValue} 嗎？`,
       type: 'success',
-      onConfirm: () => {
-        setPlayerData({ ...playerData, gold: newValue });
-        console.log(`更新玩家 ${playerData.playerId} 的金幣為 ${newValue}`);
+      showCancelButton: true,
+      onConfirm: async () => {
+        try {
+          const result = await UpdatePlayerCurrency(playerData.playerId, undefined, newValue);
+          if (result.statusCode === 1) {
+            setPlayerData({ ...playerData, gold: result.data.gold });
+            setConfirmDialog({
+              isOpen: true,
+              title: '更新成功',
+              message: `玩家金幣已成功更新為 ${result.data.gold}`,
+              onConfirm: () => {},
+              type: 'success',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          } else {
+            setConfirmDialog({
+              isOpen: true,
+              title: '更新失敗',
+              message: '更新金幣失敗，請稍後再試。',
+              onConfirm: () => {},
+              type: 'warning',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          }
+        } catch (error) {
+          console.error('Update gold failed:', error);
+          setConfirmDialog({
+            isOpen: true,
+            title: '更新失敗',
+            message: '更新金幣時發生錯誤，請稍後再試。',
+            onConfirm: () => {},
+            type: 'warning',
+            showCancelButton: false,
+            autoCloseDelay: 5000
+          });
+        }
       }
     });
   };
 
-  const handleUpdateItemQuantity = (itemId: string, newQuantity: number) => {
+  const handleUpdateItemQuantity = async (itemId: string, newQuantity: number) => {
     if (!playerData) return;
 
     const item = playerData.items.find(i => i.itemId === itemId);
@@ -153,17 +228,52 @@ export default function PlayerResourcesPage() {
       title: '確認更新道具數量',
       message: `確定要將道具 "${item.itemName}" (${itemId}) 的數量從 ${item.quantity} 更新為 ${newQuantity} 嗎？`,
       type: 'success',
-      onConfirm: () => {
-        const updatedItems = playerData.items.map(i =>
-          i.itemId === itemId ? { ...i, quantity: newQuantity } : i
-        );
-        setPlayerData({ ...playerData, items: updatedItems });
-        console.log(`更新道具 ${itemId} 數量為 ${newQuantity}`);
+      showCancelButton: true,
+      onConfirm: async () => {
+        try {
+          const result = await UpdatePlayerResource(playerData.playerId, itemId, newQuantity);
+          if (result.statusCode === 1) {
+            const updatedItems = playerData.items.map(i =>
+              i.itemId === itemId ? { ...i, quantity: result.data.num } : i
+            );
+            setPlayerData({ ...playerData, items: updatedItems });
+            setConfirmDialog({
+              isOpen: true,
+              title: '更新成功',
+              message: `道具數量已成功更新為 ${result.data.num}`,
+              onConfirm: () => {},
+              type: 'success',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          } else {
+            setConfirmDialog({
+              isOpen: true,
+              title: '更新失敗',
+              message: '更新道具數量失敗，請稍後再試。',
+              onConfirm: () => {},
+              type: 'warning',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          }
+        } catch (error) {
+          console.error('Update item quantity failed:', error);
+          setConfirmDialog({
+            isOpen: true,
+            title: '更新失敗',
+            message: '更新道具數量時發生錯誤，請稍後再試。',
+            onConfirm: () => {},
+            type: 'warning',
+            showCancelButton: false,
+            autoCloseDelay: 5000
+          });
+        }
       }
     });
   };
 
-  const handleDeleteItem = (itemId: string) => {
+  const handleDeleteItem = async (itemId: string) => {
     if (!playerData) return;
 
     const item = playerData.items.find(i => i.itemId === itemId);
@@ -174,15 +284,50 @@ export default function PlayerResourcesPage() {
       title: '確認刪除道具',
       message: `確定要從玩家 ${playerData.playerId} 的背包中刪除道具 "${item.itemName}" (${itemId}) 嗎？此操作無法復原！`,
       type: 'danger',
-      onConfirm: () => {
-        const updatedItems = playerData.items.filter(i => i.itemId !== itemId);
-        setPlayerData({ ...playerData, items: updatedItems });
-        console.log(`刪除道具 ${itemId}`);
+      showCancelButton: true,
+      onConfirm: async () => {
+        try {
+          const result = await DeletePlayerResource(playerData.playerId, itemId);
+          if (result.statusCode === 1) {
+            const updatedItems = playerData.items.filter(i => i.itemId !== itemId);
+            setPlayerData({ ...playerData, items: updatedItems });
+            setConfirmDialog({
+              isOpen: true,
+              title: '刪除成功',
+              message: result.data.message || '道具已成功刪除',
+              onConfirm: () => {},
+              type: 'success',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          } else {
+            setConfirmDialog({
+              isOpen: true,
+              title: '刪除失敗',
+              message: '刪除道具失敗，請稍後再試。',
+              onConfirm: () => {},
+              type: 'warning',
+              showCancelButton: false,
+              autoCloseDelay: 5000
+            });
+          }
+        } catch (error) {
+          console.error('Delete item failed:', error);
+          setConfirmDialog({
+            isOpen: true,
+            title: '刪除失敗',
+            message: '刪除道具時發生錯誤，請稍後再試。',
+            onConfirm: () => {},
+            type: 'warning',
+            showCancelButton: false,
+            autoCloseDelay: 5000
+          });
+        }
       }
     });
   };
 
-  const handleAddItem = (itemId: string, quantity: number) => {
+  const handleAddItem = async (itemId: string, quantity: number) => {
     if (!playerData) return;
 
     // 檢查道具是否已存在
@@ -193,17 +338,55 @@ export default function PlayerResourcesPage() {
         title: '道具已存在',
         message: `玩家已擁有道具 ID: ${itemId}，目前數量為 ${existingItem.quantity}。請直接編輯數量，或使用不同的道具 ID。`,
         onConfirm: () => {},
-        type: 'warning'
+        type: 'warning',
+        showCancelButton: false,
+        autoCloseDelay: 5000
       });
       return;
     }
 
-    // 使用道具 ID 作為名稱，或者可以從資料庫/API 獲取名稱
-    const itemName = itemId; // 可以在這裡添加邏輯從 ID 獲取名稱
-    const newItem: PlayerItem = { itemId, itemName, quantity };
-    const updatedItems = [...playerData.items, newItem];
-    setPlayerData({ ...playerData, items: updatedItems });
-    console.log(`新增道具 ${itemId} 給玩家 ${playerData.playerId}`);
+    try {
+      const result = await AddPlayerResource(playerData.playerId, itemId, quantity);
+      if (result.statusCode === 1) {
+        const newItem: PlayerItem = {
+          itemId: result.data.propsId,
+          itemName: result.data.propsId,
+          quantity: result.data.num
+        };
+        const updatedItems = [...playerData.items, newItem];
+        setPlayerData({ ...playerData, items: updatedItems });
+        setConfirmDialog({
+          isOpen: true,
+          title: '新增成功',
+          message: `道具已成功新增到玩家背包`,
+          onConfirm: () => {},
+          type: 'success',
+          showCancelButton: false,
+          autoCloseDelay: 5000
+        });
+      } else {
+        setConfirmDialog({
+          isOpen: true,
+          title: '新增失敗',
+          message: '新增道具失敗，請稍後再試。',
+          onConfirm: () => {},
+          type: 'warning',
+          showCancelButton: false,
+          autoCloseDelay: 5000
+        });
+      }
+    } catch (error) {
+      console.error('Add item failed:', error);
+      setConfirmDialog({
+        isOpen: true,
+        title: '新增失敗',
+        message: '新增道具時發生錯誤，請稍後再試。',
+        onConfirm: () => {},
+        type: 'warning',
+        showCancelButton: false,
+        autoCloseDelay: 5000
+      });
+    }
   };
 
   return (
@@ -228,10 +411,16 @@ export default function PlayerResourcesPage() {
           onSearchChange={setSearchId}
           onSearch={handleSearch}
         />
+        {isLoading && (
+          <div className="mt-4 text-center text-gray-400">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+            <p className="mt-2">載入中...</p>
+          </div>
+        )}
       </div>
 
       {/* Player Data Display */}
-      {playerData && (
+      {playerData && !isLoading && (
         <div className="space-y-6 animate-fadeIn">
           {/* Player Info */}
           <PlayerInfo
@@ -273,12 +462,11 @@ export default function PlayerResourcesPage() {
       )}
 
       {/* Empty State */}
-      {!playerData && (
+      {!playerData && !isLoading && (
         <div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-12 border-2 border-gray-700 shadow-lg text-center">
           <Wallet className="w-16 h-16 mx-auto mb-4 text-gray-600" />
           <h3 className="text-xl font-bold text-gray-400 mb-2">尚未搜尋玩家</h3>
           <p className="text-gray-500">請在上方搜尋框中輸入玩家 ID 進行搜尋</p>
-          <p className="text-gray-600 text-sm mt-2">提示：試試 P001、P002 或 P003</p>
         </div>
       )}
 
@@ -287,6 +475,7 @@ export default function PlayerResourcesPage() {
         isOpen={addItemDialogOpen}
         onClose={() => setAddItemDialogOpen(false)}
         onAdd={handleAddItem}
+        existingItemIds={playerData?.items.map(item => item.itemId) || []}
       />
 
       <ConfirmDialog
@@ -296,6 +485,8 @@ export default function PlayerResourcesPage() {
         onConfirm={confirmDialog.onConfirm}
         onCancel={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}
         type={confirmDialog.type}
+        showCancelButton={confirmDialog.showCancelButton}
+        autoCloseDelay={confirmDialog.autoCloseDelay}
       />
     </div>
   );

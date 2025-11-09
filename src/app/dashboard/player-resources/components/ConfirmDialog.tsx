@@ -1,6 +1,7 @@
 'use client'
 
 import { AlertTriangle, CheckCircle, Info } from 'lucide-react';
+import { useEffect } from 'react';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -11,6 +12,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   type?: 'warning' | 'danger' | 'success' | 'info';
+  showCancelButton?: boolean; // 是否顯示取消按鈕
+  autoCloseDelay?: number; // 自動關閉延遲（毫秒），0 表示不自動關閉
 }
 
 export default function ConfirmDialog({
@@ -21,8 +24,21 @@ export default function ConfirmDialog({
   cancelText = '取消',
   onConfirm,
   onCancel,
-  type = 'warning'
+  type = 'warning',
+  showCancelButton = true,
+  autoCloseDelay = 0
 }: ConfirmDialogProps) {
+  // 自動關閉邏輯
+  useEffect(() => {
+    if (isOpen && autoCloseDelay > 0) {
+      const timer = setTimeout(() => {
+        onCancel();
+      }, autoCloseDelay);
+
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, autoCloseDelay, onCancel]);
+
   if (!isOpen) return null;
 
   const colors = {
@@ -83,12 +99,14 @@ export default function ConfirmDialog({
 
         {/* Footer */}
         <div className="bg-gray-900/50 px-6 py-4 border-t border-gray-700/50 flex justify-end space-x-3">
-          <button
-            onClick={onCancel}
-            className="px-5 py-2.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-all duration-300 font-semibold border border-gray-600 hover:border-gray-500"
-          >
-            {cancelText}
-          </button>
+          {showCancelButton && (
+            <button
+              onClick={onCancel}
+              className="px-5 py-2.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-all duration-300 font-semibold border border-gray-600 hover:border-gray-500"
+            >
+              {cancelText}
+            </button>
+          )}
           <button
             onClick={() => {
               onConfirm();

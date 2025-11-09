@@ -39,3 +39,32 @@ export async function GetPlayers() {
         throw error;
     }
 }
+export async function BAN(id: string, type: number, log: string) {
+    try {
+        // Get token from cookie
+        const token = getCookie('token');
+
+        // Prepare request body
+        const requestBody = {
+            "id": id,
+            "type": type,
+            "log": log
+        };
+
+        // Add Authorization header if token exists
+        if (token) {
+            const res = await axiosInstance.post('/ban', requestBody, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            return res.data;
+        } else {
+            const res = await axiosInstance.post('/ban', requestBody);
+            return res.data;
+        }
+    } catch (error) {
+        console.error("BAN failed", error);
+        throw error;
+    }
+}

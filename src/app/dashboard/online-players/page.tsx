@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import ConfirmDialog from './components/alert';
 import PageHeader from './components/PageHeader';
 import SearchBar from './components/SearchBar';
 import PlayersTable from './components/PlayersTable';
+import { getOnlinePlayers, forcePlayerOffline, forceAllPlayersOffline, OnlinePlayer } from '@/lib/online_players';
 
 interface Player {
   id: string;
@@ -21,15 +22,9 @@ interface DialogState {
 }
 
 export default function OnlinePlayers() {
-  // Mock data - replace with actual API call
-  const [players, setPlayers] = useState<Player[]>([
-    { id: 'P001', name: '張三', level: 45 },
-    { id: 'P002', name: '李四', level: 32 },
-    { id: 'P003', name: '王五', level: 58 },
-    { id: 'P004', name: '趙六', level: 21 },
-    { id: 'P005', name: 'Alex', level: 67 },
-  ]);
-
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchId, setSearchId] = useState('');
   const [dialog, setDialog] = useState<DialogState>({
     isOpen: false,
@@ -38,15 +33,57 @@ export default function OnlinePlayers() {
     onConfirm: () => {},
   });
 
+  // 獲取在線玩家列表
+  const fetchOnlinePlayers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await getOnlinePlayers();
+
+      if (response.statusCode === 1) {
+        // 將 API 數據轉換為組件所需格式
+        const formattedPlayers: Player[] = response.data.data.map((player: OnlinePlayer) => ({
+          id: player.id,
+          name: player.username,
+          level: player.exp,
+        }));
+        setPlayers(formattedPlayers);
+      } else {
+        setError('獲取在線玩家失敗');
+      }
+    } catch (err) {
+      console.error('Failed to fetch online players:', err);
+      setError('無法連接到服務器');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 組件載入時獲取數據
+  useEffect(() => {
+    fetchOnlinePlayers();
+  }, []);
+
   const handleForceOffline = (playerId: string) => {
+    const player = players.find(p => p.id === playerId);
     setDialog({
       isOpen: true,
       title: '強制玩家離線',
-      message: `確定要強制玩家 ${playerId} 離線嗎？`,
-      onConfirm: () => {
-        setPlayers(players.filter(player => player.id !== playerId));
-        // TODO: Call API to force player offline
-        console.log(`Forcing player ${playerId} offline`);
+      message: `確定要強制玩家 ${player?.name} (${playerId}) 離線嗎？`,
+      onConfirm: async () => {
+        try {
+          const response = await forcePlayerOffline(playerId);
+          if (response.statusCode === 1) {
+            // 成功後重新獲取列表
+            await fetchOnlinePlayers();
+            console.log(`Successfully forced player ${playerId} offline`);
+          } else {
+            alert('強制離線失敗');
+          }
+        } catch (err) {
+          console.error('Failed to force player offline:', err);
+          alert('操作失敗，請稍後再試');
+        }
       },
     });
   };
@@ -67,12 +104,21 @@ export default function OnlinePlayers() {
       isOpen: true,
       title: '強制全部玩家離線',
       message: `確定要強制所有 ${filteredPlayers.length} 位玩家離線嗎？此操作無法復原！`,
-      onConfirm: () => {
-        const playerIds = filteredPlayers.map(p => p.id);
-        setPlayers(players.filter(player => !playerIds.includes(player.id)));
-        // TODO: Call API to force all players offline
-        console.log(`Forcing all players offline:`, playerIds);
-        setSearchId('');
+      onConfirm: async () => {
+        try {
+          const response = await forceAllPlayersOffline();
+          if (response.statusCode === 1) {
+            // 成功後重新獲取列表
+            await fetchOnlinePlayers();
+            setSearchId('');
+            console.log('Successfully forced all players offline');
+          } else {
+            alert('強制全部離線失敗');
+          }
+        } catch (err) {
+          console.error('Failed to force all players offline:', err);
+          alert('操作失敗，請稍後再試');
+        }
       },
       type: 'danger',
     });
@@ -80,8 +126,35 @@ export default function OnlinePlayers() {
 
   // Filter players based on search input
   const filteredPlayers = players.filter(player =>
-    player.id.toLowerCase().includes(searchId.toLowerCase())
+    player.id.toLowerCase().includes(searchId.toLowerCase()) ||
+    player.name.toLowerCase().includes(searchId.toLowerCase())
   );
+
+  if (loading) {
+    return (
+      <div className="mt-8">
+        <div className="bg-gray-900 rounded-xl shadow-lg border-2 border-gray-800 p-6">
+          <div className="text-center text-gray-400">載入中...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mt-8">
+        <div className="bg-gray-900 rounded-xl shadow-lg border-2 border-gray-800 p-6">
+          <div className="text-center text-red-400">{error}</div>
+          <button
+            onClick={fetchOnlinePlayers}
+            className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg mx-auto block"
+          >
+            重試
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-8">

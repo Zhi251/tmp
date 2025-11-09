@@ -1,9 +1,10 @@
 'use client'
 
-import { Map, Search, Download, Trash2, Copy, Check } from 'lucide-react';
+import { Map, Search, Download, Trash2, Copy, Check, FileText } from 'lucide-react';
 
 interface MapData {
   id: string;
+  mapname?: string;
 }
 
 interface MapTableProps {
@@ -50,6 +51,14 @@ export default function MapTable({
                 </div>
               </th>
               <th className="px-8 py-6 text-center text-xs font-bold text-purple-200 uppercase tracking-wider">
+                <div className="flex items-center justify-center space-x-2">
+                  <div className="p-1.5 bg-blue-500/20 rounded-lg">
+                    <FileText className="w-4 h-4 text-blue-300" />
+                  </div>
+                  <span className="text-purple-100">地圖名稱</span>
+                </div>
+              </th>
+              <th className="px-8 py-6 text-center text-xs font-bold text-purple-200 uppercase tracking-wider">
                 <span className="text-purple-100">操作</span>
               </th>
             </tr>
@@ -57,7 +66,7 @@ export default function MapTable({
           <tbody className="divide-y divide-gray-700/30">
             {maps.length === 0 ? (
               <tr>
-                <td colSpan={3} className="px-6 py-20 text-center">
+                <td colSpan={4} className="px-6 py-20 text-center">
                   <div className="flex flex-col items-center justify-center space-y-4">
                     <div className="p-5 bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border-2 border-gray-700/50">
                       <Search className="w-12 h-12 text-gray-500" />
@@ -104,6 +113,13 @@ export default function MapTable({
                           <Copy className="w-4 h-4 text-gray-400 hover:text-white transition-colors" />
                         )}
                       </button>
+                    </div>
+                  </td>
+                  <td className="px-8 py-6">
+                    <div className="flex items-center justify-center">
+                      <span className="text-sm text-gray-300 bg-gradient-to-br from-blue-900/30 to-purple-900/30 px-4 py-2.5 rounded-xl border border-blue-500/30 group-hover:border-blue-400/50 transition-all duration-300 font-medium">
+                        {map.mapname || '未命名地圖'}
+                      </span>
                     </div>
                   </td>
                   <td className="px-8 py-6">
@@ -154,4 +170,3 @@ export default function MapTable({
     </div>
   );
 }
-

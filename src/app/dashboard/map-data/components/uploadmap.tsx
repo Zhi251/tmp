@@ -6,7 +6,7 @@ import { Upload, X, FileText } from 'lucide-react';
 interface UploadMapDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onUploadSuccess: (count: number) => void;
+  onUploadSuccess: (files: File[]) => void;
 }
 
 export default function UploadMapDialog({ isOpen, onClose, onUploadSuccess }: UploadMapDialogProps) {
@@ -50,14 +50,8 @@ export default function UploadMapDialog({ isOpen, onClose, onUploadSuccess }: Up
 
   const handleUploadConfirm = () => {
     if (selectedFiles.length > 0) {
-      // 實際上傳邏輯
-      console.log(`批量上傳 ${selectedFiles.length} 個地圖檔案`);
-
-      const fileList = selectedFiles.map(f => f.name).join('\n');
-      alert(`成功上傳 ${selectedFiles.length} 個地圖！\n\n檔案列表：\n${fileList}\n\n已生成 ${selectedFiles.length} 個新地圖 ID`);
-
-      // 通知父元件上傳成功
-      onUploadSuccess(selectedFiles.length);
+      // 通知父元件上傳
+      onUploadSuccess(selectedFiles);
 
       // 關閉對話框並清除選擇的檔案
       handleClose();
@@ -192,4 +186,3 @@ export default function UploadMapDialog({ isOpen, onClose, onUploadSuccess }: Up
     </div>
   );
 }
-

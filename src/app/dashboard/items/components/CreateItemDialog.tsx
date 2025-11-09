@@ -6,35 +6,44 @@ import { X, Package } from 'lucide-react';
 interface CreateItemDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (item: { id: string; name: string; description: string }) => void;
+  onConfirm: (item: {
+    name: string;
+    description: string;
+    currency: 'GOLD' | 'DIAMOND';
+    price: number;
+  }) => void;
 }
 
 export default function CreateItemDialog({ isOpen, onClose, onConfirm }: CreateItemDialogProps) {
-  const [itemId, setItemId] = useState('');
   const [itemName, setItemName] = useState('');
   const [itemDescription, setItemDescription] = useState('');
+  const [currency, setCurrency] = useState<'GOLD' | 'DIAMOND'>('GOLD');
+  const [price, setPrice] = useState('');
 
   const handleClose = () => {
-    setItemId('');
     setItemName('');
     setItemDescription('');
+    setCurrency('GOLD');
+    setPrice('');
     onClose();
   };
 
   const handleSubmit = () => {
-    if (itemId.trim() && itemName.trim()) {
+    if (itemName.trim() && price.trim() && !isNaN(Number(price))) {
       onConfirm({
-        id: itemId.trim(),
         name: itemName.trim(),
-        description: itemDescription.trim()
+        description: itemDescription.trim(),
+        currency,
+        price: Number(price)
       });
-      setItemId('');
       setItemName('');
       setItemDescription('');
+      setCurrency('GOLD');
+      setPrice('');
     }
   };
 
-  const isFormValid = itemId.trim() !== '' && itemName.trim() !== '';
+  const isFormValid = itemName.trim() !== '' && price.trim() !== '' && !isNaN(Number(price)) && Number(price) > 0;
 
   if (!isOpen) return null;
 
@@ -61,20 +70,6 @@ export default function CreateItemDialog({ isOpen, onClose, onConfirm }: CreateI
 
         {/* Body */}
         <div className="p-6 space-y-5">
-          {/* Item ID Input */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-300 mb-2">
-              道具 ID <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              value={itemId}
-              onChange={(e) => setItemId(e.target.value)}
-              placeholder="例如: ITEM005"
-              className="w-full bg-gray-800/50 text-white border-2 border-gray-600 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all placeholder-gray-500"
-            />
-          </div>
-
           {/* Item Name Input */}
           <div>
             <label className="block text-sm font-semibold text-gray-300 mb-2">
@@ -92,14 +87,60 @@ export default function CreateItemDialog({ isOpen, onClose, onConfirm }: CreateI
           {/* Item Description Input */}
           <div>
             <label className="block text-sm font-semibold text-gray-300 mb-2">
-              道具描述
+              道具描述 <span className="text-red-400">*</span>
             </label>
             <textarea
               value={itemDescription}
               onChange={(e) => setItemDescription(e.target.value)}
               placeholder="輸入道具描述..."
-              rows={4}
+              rows={3}
               className="w-full bg-gray-800/50 text-white border-2 border-gray-600 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all placeholder-gray-500 resize-none"
+            />
+          </div>
+
+          {/* Currency Selection */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-300 mb-2">
+              貨幣類型 <span className="text-red-400">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setCurrency('GOLD')}
+                className={`px-4 py-3 rounded-lg border-2 transition-all font-semibold ${
+                  currency === 'GOLD'
+                    ? 'bg-yellow-600/30 border-yellow-500 text-yellow-300'
+                    : 'bg-gray-800/50 border-gray-600 text-gray-400 hover:border-gray-500'
+                }`}
+              >
+                💰 金幣 (GOLD)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrency('DIAMOND')}
+                className={`px-4 py-3 rounded-lg border-2 transition-all font-semibold ${
+                  currency === 'DIAMOND'
+                    ? 'bg-cyan-600/30 border-cyan-500 text-cyan-300'
+                    : 'bg-gray-800/50 border-gray-600 text-gray-400 hover:border-gray-500'
+                }`}
+              >
+                💎 鑽石 (DIAMOND)
+              </button>
+            </div>
+          </div>
+
+          {/* Price Input */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-300 mb-2">
+              價格 <span className="text-red-400">*</span>
+            </label>
+            <input
+              type="number"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="例如: 999"
+              min="0"
+              className="w-full bg-gray-800/50 text-white border-2 border-gray-600 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all placeholder-gray-500"
             />
           </div>
 

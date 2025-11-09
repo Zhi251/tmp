@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Ban, CheckCircle, Shield, ShieldAlert, Users, Search, Info } from 'lucide-react';
 import BanDialog from './components/banned_alert';
-import { GetPlayers } from '@/lib/players';
+import SuccessDialog from './components/SuccessDialog';
+import { GetPlayers, BAN } from '@/lib/players';
 
 interface Player {
   id: string;
@@ -18,6 +19,8 @@ export default function Page(){
     const [error, setError] = useState<string | null>(null);
     const [searchId, setSearchId] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+    const [successMessage, setSuccessMessage] = useState('');
     const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
     const [actionType, setActionType] = useState<'ban' | 'unban'>('ban');
 
@@ -64,14 +67,37 @@ export default function Page(){
         setDialogOpen(true);
     };
 
-    const handleConfirmAction = (reason: string) => {
-        if (selectedPlayer) {
-            setPlayers(players.map(player =>
-                player.id === selectedPlayer.id
-                    ? { ...player, status: player.status === 'normal' ? 'banned' : 'normal' }
-                    : player
-            ));
-            console.log(`${actionType === 'ban' ? '封禁' : '解除'}玩家 ${selectedPlayer.id}，原因：${reason}`);
+    const handleConfirmAction = async (reason: string) => {
+        if (!selectedPlayer) return;
+
+        try {
+            // Call BAN API
+            // type: 0 = ban, 1 = unban
+            const type = actionType === 'ban' ? 0 : 1;
+            const response = await BAN(selectedPlayer.id, type, reason);
+
+            if (response.statusCode === 1) {
+                // Update local state if API call succeeds
+                setPlayers(players.map(player =>
+                    player.id === selectedPlayer.id
+                        ? { ...player, status: player.status === 'normal' ? 'banned' : 'normal' }
+                        : player
+                ));
+
+                // Show success dialog
+                setSuccessMessage(
+                    actionType === 'ban'
+                        ? `已成功封禁玩家 ${selectedPlayer.name}`
+                        : `已成功解除 ${selectedPlayer.name} 的封禁`
+                );
+                setSuccessDialogOpen(true);
+            } else {
+                // Show error if status code is not 1
+                alert(`${actionType === 'ban' ? '封禁' : '解除封禁'}失敗，請重試`);
+            }
+        } catch (error) {
+            console.error('Ban/Unban error:', error);
+            alert(`操作失敗：無法連接到伺服器`);
         }
     };
 
@@ -322,6 +348,14 @@ export default function Page(){
                 onConfirm={handleConfirmAction}
                 playerName={selectedPlayer?.name || ''}
                 actionType={actionType}
+            />
+
+            {/* Success Dialog */}
+            <SuccessDialog
+                isOpen={successDialogOpen}
+                onClose={() => setSuccessDialogOpen(false)}
+                message={successMessage}
+                type={actionType}
             />
         </div>
     )
