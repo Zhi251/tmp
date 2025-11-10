@@ -1,24 +1,7 @@
-import axios from 'axios';
+import { createApiInstance } from './api';
+import * as pako from 'pako';
 
-const axiosInstance = axios.create({
-    baseURL: "http://localhost:8080/maps",
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    timeout: 60000,
-})
-
-// Helper function to get cookie value by name
-function getCookie(name: string): string | null {
-    if (typeof document === 'undefined') return null;
-
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) {
-        return parts.pop()?.split(';').shift() || null;
-    }
-    return null;
-}
+const axiosInstance = createApiInstance("http://localhost:8080/maps");
 
 // Helper function to decompress Base64 gzip data
 function decompressBase64Gzip(base64Data: string): string {
@@ -32,11 +15,8 @@ function decompressBase64Gzip(base64Data: string): string {
             bytes[i] = binaryString.charCodeAt(i);
         }
 
-        // Decompress using pako (we'll need to install this)
-        const pako = require('pako');
-        const decompressed = pako.inflate(bytes, { to: 'string' });
-
-        return decompressed;
+        // Decompress using pako
+        return pako.inflate(bytes, { to: 'string' });
     } catch (error) {
         console.error('Decompression failed:', error);
         throw new Error('無法解壓縮地圖資料');
@@ -133,21 +113,16 @@ interface BatchMapDownloadResponse {
 // Upload new maps
 export async function UploadMaps(files: File[]): Promise<MapUploadResponse> {
     try {
-        const token = getCookie('token');
-
         const formData = new FormData();
         files.forEach(file => {
             formData.append('files', file);
         });
 
-        const config = {
+        const res = await axiosInstance.post('/newmap', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
-                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
             }
-        };
-
-        const res = await axiosInstance.post('/newmap', formData, config);
+        });
         return res.data;
     } catch (error) {
         console.error("UploadMaps failed", error);
@@ -158,15 +133,7 @@ export async function UploadMaps(files: File[]): Promise<MapUploadResponse> {
 // Delete a map
 export async function DeleteMap(mapId: string): Promise<void> {
     try {
-        const token = getCookie('token');
-
-        const config = token ? {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        } : {};
-
-        await axiosInstance.delete(`/${mapId}`, config);
+        await axiosInstance.delete(`/${mapId}`);
     } catch (error) {
         console.error("DeleteMap failed", error);
         throw error;
@@ -176,15 +143,7 @@ export async function DeleteMap(mapId: string): Promise<void> {
 // Get all maps
 export async function GetAllMaps(): Promise<GetMapsResponse> {
     try {
-        const token = getCookie('token');
-
-        const config = token ? {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        } : {};
-
-        const res = await axiosInstance.get('/', config);
+        const res = await axiosInstance.get('/');
         return res.data;
     } catch (error) {
         console.error("GetAllMaps failed", error);
@@ -195,22 +154,11 @@ export async function GetAllMaps(): Promise<GetMapsResponse> {
 // Download single map
 export async function DownloadSingleMap(mapId: string): Promise<void> {
     try {
-        const token = getCookie('token');
-
-        const config = token ? {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            },
+        const res = await axiosInstance.get<SingleMapDownloadResponse>('/', {
             params: {
                 id: mapId
             }
-        } : {
-            params: {
-                id: mapId
-            }
-        };
-
-        const res = await axiosInstance.get<SingleMapDownloadResponse>('/', config);
+        });
 
         if (res.data.statusCode === 1) {
             const { mapname, compressedData } = res.data.data;
@@ -232,17 +180,9 @@ export async function DownloadSingleMap(mapId: string): Promise<void> {
 // Batch download maps
 export async function BatchDownloadMaps(mapIds: string[]): Promise<void> {
     try {
-        const token = getCookie('token');
-
-        const config = token ? {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        } : {};
-
         const res = await axiosInstance.post<BatchMapDownloadResponse>('/dowload/', {
             data: mapIds
-        }, config);
+        });
 
         if (res.data.statusCode === 1) {
             const maps = res.data.data.data;
@@ -253,11 +193,10 @@ export async function BatchDownloadMaps(mapIds: string[]): Promise<void> {
                 content: decompressBase64Gzip(map.compressedData)
             }));
 
-            // Download as zip file
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-            await downloadZipFile(`maps_${timestamp}.zip`, files);
+            // Download as zip
+            await downloadZipFile('maps.zip', files);
         } else {
-            throw new Error('批量下載地圖失敗');
+            throw new Error('批次下載地圖失敗');
         }
     } catch (error) {
         console.error("BatchDownloadMaps failed", error);

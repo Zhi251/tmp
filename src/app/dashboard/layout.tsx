@@ -8,7 +8,19 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   // 使用身份驗證 hook，沒有 token 會自動導向登入頁
-  useAuth();
+  const { isChecking } = useAuth();
+
+  // 如果正在檢查 token，顯示載入畫面
+  if (isChecking) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+          <p className="text-gray-400">驗證登入狀態中...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-black">

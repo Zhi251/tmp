@@ -1,4 +1,5 @@
 import axios from 'axios';
+import Cookies from 'js-cookie';
 
 const axiosInstance = axios.create({
     baseURL: "http://localhost:8080/auth",
@@ -19,4 +20,25 @@ export async function LoginUser(email: string, password: string) {
         console.error("Login failed",error);
         throw error;
     }
+}
+
+// 檢查Token狀態
+export async function checkTokenStatus(token: string) {
+    try {
+        const res = await axiosInstance.get('/token/status', {
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+        return res.data;
+    } catch (error) {
+        console.error("Token status check failed", error);
+        throw error;
+    }
+}
+
+// 登出並清除Token
+export function logout() {
+    Cookies.remove('token');
+    Cookies.remove('email');
 }

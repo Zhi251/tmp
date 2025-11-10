@@ -1,37 +1,11 @@
-import axios from 'axios';
+import { createApiInstance } from './api';
 
-const axiosInstance = axios.create({
-    baseURL: "http://localhost:8080/website/props",
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    timeout: 60000,
-})
-
-// Helper function to get cookie value by name
-function getCookie(name: string): string | null {
-    if (typeof document === 'undefined') return null;
-
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) {
-        return parts.pop()?.split(';').shift() || null;
-    }
-    return null;
-}
+const axiosInstance = createApiInstance("http://localhost:8080/website/props");
 
 // Get all shop items
 export async function GetShopItems() {
     try {
-        const token = getCookie('token');
-
-        const config = token ? {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        } : {};
-
-        const res = await axiosInstance.get('/shop', config);
+        const res = await axiosInstance.get('/shop');
         return res.data;
     } catch (error) {
         console.error("GetShopItems failed", error);
@@ -47,8 +21,6 @@ export async function UpdateShopItem(
     price?: number
 ) {
     try {
-        const token = getCookie('token');
-
         const requestBody: {
             propsId: string;
             propsName?: string;
@@ -62,13 +34,7 @@ export async function UpdateShopItem(
         if (currency !== undefined) requestBody.currency = currency;
         if (price !== undefined) requestBody.price = price;
 
-        const config = token ? {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        } : {};
-
-        const res = await axiosInstance.put('/shop', requestBody, config);
+        const res = await axiosInstance.put('/shop', requestBody);
         return res.data;
     } catch (error) {
         console.error("UpdateShopItem failed", error);
@@ -79,24 +45,15 @@ export async function UpdateShopItem(
 // Toggle shop item visibility (上架/下架)
 export async function ToggleShopItemView(propsId: string, view: boolean) {
     try {
-        const token = getCookie('token');
-
         const requestBody = {
             propsId,
             view
         };
 
-        const config = token ? {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        } : {};
-
-        const res = await axiosInstance.put('/shop', requestBody, config);
+        const res = await axiosInstance.put('/shop', requestBody);
         return res.data;
     } catch (error) {
         console.error("ToggleShopItemView failed", error);
         throw error;
     }
 }
-
