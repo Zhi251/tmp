@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Ban, CheckCircle, Shield, ShieldAlert, Users, Search, Info } from 'lucide-react';
 import BanDialog from './components/banned_alert';
 import SuccessDialog from './components/SuccessDialog';
@@ -14,6 +15,7 @@ interface Player {
 }
 
 export default function Page(){
+    const router = useRouter();
     const [players, setPlayers] = useState<Player[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -102,8 +104,7 @@ export default function Page(){
     };
 
     const handleViewDetails = (playerId: string) => {
-        // 這裡可以添加查看詳細資訊的邏輯
-        alert(`查看玩家 ${playerId} 的詳細資訊`);
+        router.push(`/dashboard/players/${playerId}`);
     };
 
     // 根據搜尋條件過濾玩家
