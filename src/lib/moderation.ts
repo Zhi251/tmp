@@ -1,7 +1,8 @@
 import { createApiInstance } from './api';
 
-const playerResourcesInstance = createApiInstance("http://localhost:8080/website/playerresources");
-const playersInstance = createApiInstance("http://localhost:8080/website/players");
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const playerResourcesInstance = createApiInstance(`${API_BASE_URL}/website/playerresources`);
+const playersInstance = createApiInstance(`${API_BASE_URL}/website/players`);
 
 export async function GetPlayerById(id: string) {
     try {

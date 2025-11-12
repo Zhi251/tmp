@@ -1,6 +1,7 @@
 import { createApiInstance } from './api';
 
-const axiosInstance = createApiInstance("http://localhost:8080/website/props");
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const axiosInstance = createApiInstance(`${API_BASE_URL}/website/props`);
 
 // Get all shop items
 export async function GetShopItems() {

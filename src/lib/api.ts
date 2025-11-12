@@ -47,7 +47,9 @@ export function createApiInstance(baseURL: string): AxiosInstance {
     return instance;
 }
 
-// 預設的 API 實例
-export const apiInstance = createApiInstance('http://localhost:8080/website');
-export const authApiInstance = createApiInstance('http://localhost:8080/auth');
+// 從環境變數獲取 API URL，如果未設置則使用預設值
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
+// 預設的 API 實例
+export const apiInstance = createApiInstance(`${API_BASE_URL}/website`);
+export const authApiInstance = createApiInstance(`${API_BASE_URL}/auth`);

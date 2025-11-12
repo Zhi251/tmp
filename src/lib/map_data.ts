@@ -1,7 +1,8 @@
 import { createApiInstance } from './api';
 import * as pako from 'pako';
 
-const axiosInstance = createApiInstance("http://localhost:8080/maps");
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const axiosInstance = createApiInstance(`${API_BASE_URL}/maps`);
 
 // Helper function to decompress Base64 gzip data
 function decompressBase64Gzip(base64Data: string): string {

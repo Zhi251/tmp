@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  web_mcu:
+    image: docker_web_backend:1.1
+    ports:
+      - "3000:3000"
+    environment:
+      # 後端API網址 - 可以在這裡修改
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NODE_ENV=production
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  mongo:
+    image: mongo:7.0
+    container_name: mongodb
+    restart: always
+    ports:
+      - "27016:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: mcu_admin
+      MONGO_INITDB_ROOT_PASSWORD: 1qaz!QAZ2wsx@WSXzxcASDqwe123
+      MONGO_INITDB_DATABASE: mcu_database
+    volumes:
+      - mcu_mongodb_data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      - db_network
+
+  mongo-express:
+    image: mongo-express
+    container_name: mongo-express
+    restart: always
+    ports:
+      - "8001:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: "mongodb://mcu_admin:1qaz!QAZ2wsx%40WSXzxcASDqwe123@mongo:27017/admin"
+      ME_CONFIG_BASICAUTH_USERNAME: mcu_admin
+      ME_CONFIG_BASICAUTH_PASSWORD: "1qaz!QAZ3edc#EDC2wsx@WSXzxcASDqwe123"
+    depends_on:
+      - mongo
+    networks:
+      - db_network
+
+volumes:
+  mcu_mongodb_data:
+
+networks:
+  app-network:
+    driver: bridge
+  db_network:
+    driver: bridge
