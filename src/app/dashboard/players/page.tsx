@@ -6,6 +6,7 @@ import { Ban, CheckCircle, Shield, ShieldAlert, Users, Search, Info } from 'luci
 import BanDialog from './components/banned_alert';
 import SuccessDialog from './components/SuccessDialog';
 import { GetPlayers, BAN } from '@/lib/players';
+import { expToLevel } from '@/lib/levelUtils';
 
 interface Player {
   id: string;
@@ -35,7 +36,7 @@ export default function Page(){
 
                 if (response.statusCode === 1 && response.data) {
                     // Map API response to Player interface
-                    const mappedPlayers: Player[] = response.data.data.map((player: any) => ({
+                    const mappedPlayers: Player[] = response.data.data.map((player: {id: string; username: string; exp: number; status: number}) => ({
                         id: player.id,
                         name: player.username,
                         level: player.exp,
@@ -280,7 +281,7 @@ export default function Page(){
                                         <td className="px-6 py-5 whitespace-nowrap">
                                             <div className="flex items-center gap-2">
                                                 <span className="text-sm font-bold text-gray-200">Lv.</span>
-                                                <span className="text-sm font-semibold text-gray-200">{player.level}</span>
+                                                <span className="text-sm font-semibold text-gray-200">{expToLevel(player.level)}</span>
                                             </div>
                                         </td>
                                         <td className="px-6 py-5 whitespace-nowrap">

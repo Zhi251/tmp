@@ -8,6 +8,7 @@ import BanLogsTable, { BanLog } from './components/BanLogsTable';
 import BanDialog from './components/BanDialog';
 import ConfirmDialog from './components/ConfirmDialog';
 import { GetPlayerById, GetBanLogs, BanPlayer } from '@/lib/moderation';
+import { expToLevel } from '@/lib/levelUtils';
 
 interface PlayerData {
   id: string;
@@ -197,7 +198,7 @@ export default function Page() {
             playerName={playerData.username}
             email={playerData.email}
             status={playerData.status}
-            level={playerData.exp}
+            level={expToLevel(playerData.exp)}
             banCount={playerData.banlog_count}
             onBanClick={handleBanClick}
             onUnbanClick={handleUnbanClick}

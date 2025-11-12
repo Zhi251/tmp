@@ -79,7 +79,7 @@ export default function CreateItemDialog({ isOpen, onClose, onConfirm }: CreateI
               type="text"
               value={itemName}
               onChange={(e) => setItemName(e.target.value)}
-              placeholder="例如: 傳說之劍"
+              placeholder="輸入道具名稱..."
               className="w-full bg-gray-800/50 text-white border-2 border-gray-600 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all placeholder-gray-500"
             />
           </div>
@@ -138,7 +138,7 @@ export default function CreateItemDialog({ isOpen, onClose, onConfirm }: CreateI
               type="number"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="例如: 999"
+              placeholder="輸入道具價格..."
               min="0"
               className="w-full bg-gray-800/50 text-white border-2 border-gray-600 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all placeholder-gray-500"
             />

@@ -216,7 +216,7 @@ export default function ViewTicketDialog({
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
             <h4 className="text-lg font-semibold text-white flex items-center space-x-2 sticky top-0 bg-gray-900/80 backdrop-blur-sm py-2 z-10">
               <MessageSquare className="w-5 h-5 text-blue-400" />
-              <span>對話記錄</span>
+              <span>處理記錄</span>
               <span className="text-sm text-gray-400">({comments.length})</span>
             </h4>
 
@@ -227,7 +227,7 @@ export default function ViewTicketDialog({
             ) : comments.length === 0 ? (
               <div className="text-center py-12">
                 <MessageSquare className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-                <p className="text-gray-400">尚無留言</p>
+                <p className="text-gray-400">尚無處理紀錄</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -261,8 +261,8 @@ export default function ViewTicketDialog({
               <div className="mb-3 flex items-center space-x-2 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                 <Lock className="w-4 h-4 text-yellow-400" />
                 <p className="text-sm text-yellow-200">
-                  {ticket.status === 'OPEN' && '工單尚未處理，請先將狀態改為「處理中」才能留言'}
-                  {ticket.status === 'CLOSE' && '工單已關閉，無法新增留言'}
+                  {ticket.status === 'OPEN' && '工單尚未處理，請先將狀態改為「處理中」才能新增紀錄'}
+                  {ticket.status === 'CLOSE' && '工單已關閉，無法新增紀錄'}
                 </p>
               </div>
             )}
@@ -272,7 +272,7 @@ export default function ViewTicketDialog({
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && !isSubmitting && canComment && handleSubmitComment()}
-                placeholder={canComment ? "輸入回覆訊息..." : "此工單目前無法留言"}
+                placeholder={canComment ? "輸入處理紀錄..." : "此工單目前無法新增紀錄"}
                 disabled={isSubmitting || !canComment}
                 className="flex-1 px-4 py-3 bg-gray-800/60 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               />

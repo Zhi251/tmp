@@ -9,6 +9,7 @@ import ItemsTable from './components/ItemsTable';
 import AddItemDialog from './components/AddItemDialog';
 import ConfirmDialog from './components/ConfirmDialog';
 import { GetPlayerInfo, GetPlayerCurrency, GetPlayerResources, UpdatePlayerCurrency, UpdatePlayerResource, AddPlayerResource, DeletePlayerResource } from '@/lib/resources';
+import { expToLevel } from '@/lib/levelUtils';
 
 interface PlayerItem {
   itemId: string;
@@ -74,13 +75,13 @@ export default function PlayerResourcesPage() {
         const currency = currencyRes.data;
         const resources = resourcesRes.data;
 
-        // Map API response to PlayerData interface
+        // Map API response to PlayerData interface，並將經驗值轉換為等級
         const mappedPlayerData: PlayerData = {
           playerId: info.id,
           playerName: info.username,
           email: info.email,
           status: info.status === 'ACTIVE' ? 'normal' : 'banned',
-          level: info.exp,
+          level: expToLevel(info.exp),
           diamonds: currency.diamond,
           gold: currency.gold,
           banRecords: info.banlog_count,

@@ -6,6 +6,7 @@ import PageHeader from './components/PageHeader';
 import SearchBar from './components/SearchBar';
 import PlayersTable from './components/PlayersTable';
 import { getOnlinePlayers, forcePlayerOffline, forceAllPlayersOffline, OnlinePlayer } from '@/lib/online_players';
+import { expToLevel } from '@/lib/levelUtils';
 
 interface Player {
   id: string;
@@ -41,11 +42,11 @@ export default function OnlinePlayers() {
       const response = await getOnlinePlayers();
 
       if (response.statusCode === 1) {
-        // 將 API 數據轉換為組件所需格式
+        // 將 API 數據轉換為組件所需格式，並將經驗值轉換為等級
         const formattedPlayers: Player[] = response.data.data.map((player: OnlinePlayer) => ({
           id: player.id,
           name: player.username,
-          level: player.exp,
+          level: expToLevel(player.exp),
         }));
         setPlayers(formattedPlayers);
       } else {

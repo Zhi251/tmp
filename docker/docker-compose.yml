@@ -43,6 +43,18 @@ services:
       - mongo
     networks:
       - db_network
+  web:
+    image: docker_web:1.1
+    ports:
+      - "5000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+    depends_on:
+      - web_mcu
+    restart: unless-stopped
+    networks:
+      - app-network
 
 volumes:
   mcu_mongodb_data:
