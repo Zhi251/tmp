@@ -2,12 +2,12 @@ version: '3.8'
 
 services:
   web_mcu:
-    image: docker_web_backend:1.1
+    image: docker_web_backend:1.2
     ports:
       - "3000:3000"
     environment:
       # 後端API網址 - 可以在這裡修改
-      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NEXT_PUBLIC_API_URL=https://api.zhienw.com
       - NODE_ENV=production
     restart: unless-stopped
     networks:
@@ -44,12 +44,12 @@ services:
     networks:
       - db_network
   web:
-    image: docker_web:1.1
+    image: docker_web:1.2
     ports:
       - "5000:3000"
     environment:
       - NODE_ENV=production
-      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NEXT_PUBLIC_API_URL=https://api.zhienw.com
     depends_on:
       - web_mcu
     restart: unless-stopped

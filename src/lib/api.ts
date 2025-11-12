@@ -48,7 +48,7 @@ export function createApiInstance(baseURL: string): AxiosInstance {
 }
 
 // 從環境變數獲取 API URL，如果未設置則使用預設值
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.zhienw.com';
 
 // 預設的 API 實例
 export const apiInstance = createApiInstance(`${API_BASE_URL}/website`);
